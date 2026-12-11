@@ -937,7 +937,7 @@
         // ===== ฐานข้อมูลกลาง (Google Sheet + Apps Script) =====
         // วาง Web app URL ที่ได้จากการ Deploy Apps Script (ขึ้นต้นด้วย https://script.google.com/macros/s/.../exec)
         // หากเว้นว่าง ระบบจะทำงานแบบเดิม (เก็บเฉพาะในเบราว์เซอร์เครื่องนั้น)
-        const SHEET_API_URL = "";
+        const SHEET_API_URL = "https://script.google.com/macros/s/AKfycbzqYboVYV7snwmAFbNvANWvaFZpJz2qveWhYoN1L34puHlMSvu872kIGqe1Q5xd3t7vfA/exec";
         const CLOUD_POLL_MS = 60000; // ตรวจสอบข้อมูลใหม่จากระบบกลางทุก 60 วินาที
         // กำหนด URL ของหน้ารายงานเดี่ยวเมื่อโฮสต์แยกไว้ (หากปล่อยว่างจะใช้ URL ปัจจุบันหรือ referrer)
         function isEmbeddedInIframe() {
