@@ -321,10 +321,23 @@
                     <span id="modeStatusBadge" class="text-xs text-slate-600 bg-slate-100 border border-slate-300 px-2.5 py-1 rounded-full flex items-center gap-1.5">
                         <i class="ic ic-eye text-slate-500"></i> โหมดอ่านอย่างเดียว
                     </span>
+
+                    <!-- Cloud Sync Status -->
+                    <span id="syncStatusBadge" class="text-xs px-2.5 py-1 rounded-full border flex items-center gap-1.5 bg-slate-100 text-slate-500 border-slate-300">💾 เก็บในเครื่องนี้เท่านั้น</span>
                 </div>
 
                 <!-- Data Tools: Excel Import/Export, Backup -->
                 <div class="flex flex-wrap items-center gap-2">
+                    <!-- Reload from Cloud (Public) -->
+                    <button onclick="manualCloudPull()" class="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-300 text-xs font-semibold transition flex items-center gap-1.5" title="โหลดข้อมูลล่าสุดจาก Google Sheet">
+                        <span>🔄 โหลดข้อมูลล่าสุด</span>
+                    </button>
+
+                    <!-- Upload to Cloud (Admin Only) -->
+                    <button onclick="openCloudUploadConfirm()" class="admin-only hidden px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-300 text-xs font-semibold transition flex items-center gap-1.5" title="นำข้อมูลในเครื่องนี้ขึ้นระบบกลาง (ทับข้อมูลเดิม)">
+                        <span>☁ อัปโหลดขึ้น Cloud</span>
+                    </button>
+
                     <!-- Import Excel (Admin Only) -->
                     <button onclick="openExcelImportModal()" class="admin-only hidden px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-navy-800 border border-indigo-300 text-xs font-semibold transition flex items-center gap-1.5" title="นำเข้าข้อมูลจากไฟล์ Excel (.xlsx, .xls, .csv)">
                         <i class="ic ic-file-import text-indigo-600"></i>
@@ -921,6 +934,11 @@
     <script>
         const STORAGE_KEY = "chachoengsao_edu_projects_v3";
         const ADMIN_PASSCODE = "212224";
+        // ===== ฐานข้อมูลกลาง (Google Sheet + Apps Script) =====
+        // วาง Web app URL ที่ได้จากการ Deploy Apps Script (ขึ้นต้นด้วย https://script.google.com/macros/s/.../exec)
+        // หากเว้นว่าง ระบบจะทำงานแบบเดิม (เก็บเฉพาะในเบราว์เซอร์เครื่องนั้น)
+        const SHEET_API_URL = "";
+        const CLOUD_POLL_MS = 60000; // ตรวจสอบข้อมูลใหม่จากระบบกลางทุก 60 วินาที
         // กำหนด URL ของหน้ารายงานเดี่ยวเมื่อโฮสต์แยกไว้ (หากปล่อยว่างจะใช้ URL ปัจจุบันหรือ referrer)
         function isEmbeddedInIframe() {
             try {
@@ -1087,9 +1105,10 @@
             return getDefaultDatabase();
         }
 
-        function saveDatabase(showNotification = false, msg = "บันทึกข้อมูลเรียบร้อยแล้ว") {
+        function saveDatabase(showNotification = false, msg = "บันทึกข้อมูลเรียบร้อยแล้ว", localOnly = false) {
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+                if (!localOnly) schedulePush();
                 if (showNotification) {
                     showToast(msg);
                 }
@@ -1103,6 +1122,7 @@
             if (isAdminUnlocked) {
                 isAdminUnlocked = false;
                 sessionStorage.removeItem("edu_admin_unlocked");
+                sessionStorage.removeItem("edu_admin_key");
                 applyAdminPermissionsUI();
                 renderTable();
                 showToast("ล็อกสิทธิ์การแก้ไขแล้ว (โหมดอ่านอย่างเดียว)");
@@ -1124,6 +1144,7 @@
             if (inputVal === ADMIN_PASSCODE) {
                 isAdminUnlocked = true;
                 sessionStorage.setItem("edu_admin_unlocked", "true");
+                sessionStorage.setItem("edu_admin_key", inputVal);
                 closePasswordModal();
                 applyAdminPermissionsUI();
                 renderTable();
@@ -1218,7 +1239,7 @@
         function switchFiscalYear(year) {
             if (!appData.years[year]) return;
             appData.currentYear = year;
-            saveDatabase(false);
+            saveDatabase(false, undefined, true); // เปลี่ยนปีที่ดู = เฉพาะเครื่องนี้ ไม่ส่งขึ้นระบบกลาง
             resetFilters();
             updateDashboard();
         }
@@ -1964,8 +1985,162 @@
         document.getElementById('statusFilter').addEventListener('change', renderTable);
         document.getElementById('reportFilter').addEventListener('change', renderTable);
 
+        // ===================== Cloud Sync (Google Sheet) =====================
+        let cloudVersion = 0;
+        let cloudBusy = false;
+        let cloudDirty = false;
+        let cloudForce = false;
+        let pushTimer = null;
+
+        function cloudEnabled() {
+            return /^https:\/\/script\.google\.com\//.test(SHEET_API_URL);
+        }
+
+        function setSyncBadge(state, extra) {
+            const el = document.getElementById('syncStatusBadge');
+            if (!el) return;
+            const map = {
+                off:     ['bg-slate-100 text-slate-500 border-slate-300', '💾 เก็บในเครื่องนี้เท่านั้น'],
+                loading: ['bg-amber-50 text-amber-700 border-amber-300', '⏳ กำลังโหลดข้อมูลกลาง...'],
+                saving:  ['bg-amber-50 text-amber-700 border-amber-300', '⏳ กำลังบันทึกขึ้นระบบกลาง...'],
+                ok:      ['bg-emerald-50 text-emerald-700 border-emerald-300', '☁ ซิงก์แล้ว'],
+                empty:   ['bg-sky-50 text-sky-700 border-sky-300', '☁ ระบบกลางยังว่าง (ผู้ดูแลกด "อัปโหลดขึ้น Cloud")'],
+                error:   ['bg-rose-50 text-rose-700 border-rose-300', '⚠ เชื่อมต่อระบบกลางไม่ได้']
+            };
+            const [cls, label] = map[state] || map.off;
+            el.className = 'text-xs px-2.5 py-1 rounded-full border flex items-center gap-1.5 ' + cls;
+            el.textContent = extra ? label + ' ' + extra : label;
+            if (state === 'ok') {
+                el.textContent = label + ' ' + new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+            }
+        }
+
+        // ดึงข้อมูลล่าสุดจากระบบกลาง
+        async function cloudPull(force = false) {
+            let url = SHEET_API_URL + (SHEET_API_URL.includes('?') ? '&' : '?') + 't=' + Date.now();
+            if (!force && cloudVersion > 0) url += '&v=' + cloudVersion;
+            const res = await fetch(url, { redirect: 'follow' });
+            const r = await res.json();
+            if (!r.ok) throw new Error(r.error || 'load_failed');
+            if (r.unchanged) return 'unchanged';
+            if (r.empty) { cloudVersion = 0; return 'empty'; }
+
+            const viewYear = appData.currentYear; // ปีที่ผู้ใช้กำลังดูอยู่ (ไม่ใช้ร่วมกันทุกเครื่อง)
+            appData = r.data;
+            if (viewYear && appData.years[viewYear]) appData.currentYear = viewYear;
+            if (!appData.years[appData.currentYear]) appData.currentYear = Object.keys(appData.years)[0];
+            cloudVersion = r.version;
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appData)); } catch (e) {}
+            updateDashboard();
+            return 'updated';
+        }
+
+        function schedulePush() {
+            if (!cloudEnabled() || !isAdminUnlocked) return;
+            cloudDirty = true;
+            setSyncBadge('saving');
+            clearTimeout(pushTimer);
+            pushTimer = setTimeout(cloudPush, 600);
+        }
+
+        // ส่งข้อมูลขึ้นระบบกลาง (เฉพาะผู้ดูแลระบบ)
+        async function cloudPush() {
+            if (!cloudEnabled() || !isAdminUnlocked) return;
+            if (cloudBusy) { pushTimer = setTimeout(cloudPush, 600); return; }
+            cloudBusy = true;
+            const force = cloudForce;
+            cloudForce = false;
+            try {
+                const res = await fetch(SHEET_API_URL, {
+                    method: 'POST',
+                    redirect: 'follow',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({
+                        action: 'save',
+                        key: sessionStorage.getItem('edu_admin_key') || '',
+                        baseVersion: cloudVersion,
+                        force: force,
+                        data: appData
+                    })
+                });
+                const r = await res.json();
+                if (r.ok) {
+                    cloudVersion = r.version;
+                    cloudDirty = false;
+                    setSyncBadge('ok');
+                    if (force) showToast('อัปโหลดข้อมูลขึ้นระบบกลางเรียบร้อยแล้ว');
+                } else if (r.error === 'conflict') {
+                    cloudDirty = false;
+                    setSyncBadge('error');
+                    showToast('มีผู้อื่นแก้ไขข้อมูลบนระบบกลางไปแล้ว กรุณากด "โหลดข้อมูลล่าสุด" แล้วแก้ไขใหม่', true);
+                } else if (r.error === 'unauthorized') {
+                    cloudDirty = false;
+                    setSyncBadge('error');
+                    showToast('รหัสผู้ดูแลไม่ตรงกับระบบกลาง (ตรวจสอบ ADMIN_PASSCODE ใน Apps Script) หรือให้ล็อกแล้วปลดล็อกใหม่', true);
+                } else {
+                    throw new Error(r.error || 'save_failed');
+                }
+            } catch (e) {
+                console.error('Cloud push failed:', e);
+                cloudDirty = true; // ยังไม่ได้ส่ง เก็บไว้ในเครื่องก่อน
+                setSyncBadge('error');
+                showToast('บันทึกในเครื่องแล้ว แต่ส่งขึ้นระบบกลางไม่สำเร็จ ลองกด "อัปโหลดขึ้น Cloud" อีกครั้ง', true);
+            } finally {
+                cloudBusy = false;
+            }
+        }
+
+        // ปุ่ม: โหลดข้อมูลล่าสุด (ทุกคน)
+        async function manualCloudPull() {
+            if (!cloudEnabled()) { showToast('ยังไม่ได้ตั้งค่า SHEET_API_URL ในไฟล์', true); return; }
+            if (cloudDirty) { showToast('มีข้อมูลที่ยังไม่ได้ส่งขึ้นระบบกลาง กรุณากด "อัปโหลดขึ้น Cloud" ก่อน', true); return; }
+            setSyncBadge('loading');
+            try {
+                const s = await cloudPull(true);
+                setSyncBadge(s === 'empty' ? 'empty' : 'ok');
+                showToast(s === 'empty' ? 'ระบบกลางยังไม่มีข้อมูล' : 'โหลดข้อมูลล่าสุดเรียบร้อยแล้ว');
+            } catch (e) {
+                setSyncBadge('error');
+                showToast('โหลดข้อมูลจากระบบกลางไม่สำเร็จ', true);
+            }
+        }
+
+        // ปุ่ม: อัปโหลดข้อมูลในเครื่องนี้ขึ้นระบบกลาง (ผู้ดูแล, ทับข้อมูลกลาง)
+        function openCloudUploadConfirm() {
+            if (!isAdminUnlocked) return;
+            if (!cloudEnabled()) { showToast('ยังไม่ได้ตั้งค่า SHEET_API_URL ในไฟล์', true); return; }
+            document.getElementById('confirmTitle').textContent = "อัปโหลดขึ้น Cloud";
+            document.getElementById('confirmMessage').textContent = "ต้องการนำข้อมูลในเครื่องนี้ไปทับข้อมูลบนระบบกลาง (Google Sheet) ใช่หรือไม่? ทุกเครื่องจะเห็นข้อมูลชุดนี้";
+            pendingConfirmAction = () => {
+                cloudForce = true;
+                setSyncBadge('saving');
+                cloudPush();
+            };
+            document.getElementById('confirmModal').classList.remove('hidden');
+        }
+
+        async function initCloudSync() {
+            if (!cloudEnabled()) { setSyncBadge('off'); return; }
+            setSyncBadge('loading');
+            try {
+                const s = await cloudPull(true);
+                setSyncBadge(s === 'empty' ? 'empty' : 'ok');
+            } catch (e) {
+                console.error('Cloud load failed:', e);
+                setSyncBadge('error'); // ใช้ข้อมูลที่แคชไว้ในเครื่องไปก่อน
+            }
+            setInterval(async () => {
+                if (document.hidden || cloudBusy || cloudDirty) return;
+                try {
+                    const s = await cloudPull(false);
+                    if (s !== 'empty') setSyncBadge('ok');
+                } catch (e) { setSyncBadge('error'); }
+            }, CLOUD_POLL_MS);
+        }
+
         window.addEventListener('DOMContentLoaded', () => {
             updateDashboard();
+            initCloudSync();
         });
     </script>
 </body>
