@@ -174,6 +174,27 @@
         .row-hover { transition: background-color .15s ease; }
         .row-hover:hover { background:#faf5fc; }
         .row-hover:hover td:first-child { box-shadow: inset 3px 0 0 #7a2a8a; }
+
+        /* ===== Alert (เกณฑ์เบิกจ่ายขั้นต่ำ) + Quarterly donut ===== */
+        .ic-chart-pie{--i:url("data:image/svg+xml,%3Csvg class=%22lucide lucide-chart-pie%22 xmlns=%22http://www.w3.org/2000/svg%22 width=%2224%22 height=%2224%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 %3E %3Cpath d=%22M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z%22 /%3E %3Cpath d=%22M21.21 15.89A10 10 0 1 1 8 2.83%22 /%3E %3C/svg%3E")}
+        .alert-card { --c:#047857; --c2:#10b981; --soft:#ecfdf5; --line:rgba(4,120,87,.18); --ink:#064e3b;
+            position:relative; overflow:hidden; border-radius:16px; padding:1rem 1.25rem; border:1px solid #a7f3d0;
+            background:linear-gradient(150deg,#fff 50%,var(--soft) 100%);
+            box-shadow:0 1px 2px rgba(30,10,40,.04), 0 8px 20px -12px rgba(30,10,40,.15); }
+        .alert-card::before { content:""; position:absolute; inset:0 0 auto 0; height:3px; background:linear-gradient(90deg,var(--c),var(--c2)); }
+        .alert-card > * { position:relative; }
+        .alert-warn { --c:#be123c; --c2:#f43f5e; --soft:#fff1f2; --line:rgba(190,18,60,.2); --ink:#4c0519; border-color:#fecdd3; }
+        .alert-off  { --c:#64748b; --c2:#94a3b8; --soft:#f8fafc; --line:rgba(100,116,139,.2); --ink:#334155; border-color:#e2e8f0; }
+        .cat-card.kpi-teal   { --c:#0f8f84; --c2:#2cb8a6; --soft:#edfaf7; --line:rgba(15,143,132,.18); --ink:#0b3b37; }
+        .cat-card.kpi-amber  { --c:#c9770a; --c2:#eaa23a; --soft:#fff7ea; --line:rgba(201,119,10,.18); --ink:#4a2c05; }
+        .cat-card.kpi-indigo { --c:#4655d6; --c2:#7480f0; --soft:#f1f2ff; --line:rgba(70,85,214,.18); --ink:#1c2262; }
+        .st-idle { background:#f1f5f9; color:#64748b; border-color:#e2e8f0; }
+        .row-alert { background:#fff8f8; }
+        .row-alert td:first-child { box-shadow: inset 3px 0 0 #be123c; }
+        .row-alert:hover { background:#fff1f2; }
+        .row-alert:hover td:first-child { box-shadow: inset 3px 0 0 #be123c; }
+        .donut-arc { transition: stroke-dashoffset .9s cubic-bezier(.22,1,.36,1); }
+        @media (prefers-reduced-motion: reduce) { .donut-arc { transition: none; } }
         /* Custom Scrollbar for Table */
         .table-container::-webkit-scrollbar {
             width: 8px;
@@ -219,6 +240,8 @@
             .kpi-card { background: #fff !important; transform: none !important; }
             .kpi-card::after { display: none; }
             .panel, .cat-card { background:#fff !important; transform:none !important; }
+            .alert-card { background:#fff !important; }
+            .donut-arc { transition:none !important; }
             .print-shadow-none {
                 box-shadow: none !important;
                 border: 1px solid #cbd5e1 !important;
@@ -460,6 +483,37 @@
             </div>
         </section>
 
+        <!-- Alert: โครงการที่เบิกจ่ายต่ำกว่าเกณฑ์ขั้นต่ำ -->
+        <section id="alertPanel" aria-label="แจ้งเตือนการเบิกจ่ายต่ำกว่าเกณฑ์" class="alert-card alert-ok hidden print-shadow-none">
+            <div class="flex flex-col lg:flex-row lg:items-center gap-4">
+                <div id="alertBody" class="flex items-start gap-3 flex-1 min-w-0"></div>
+                <div class="flex flex-wrap items-center gap-2 no-print shrink-0">
+                    <button id="alertFilterBtn" type="button" onclick="toggleAlertFilter()" class="hidden px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold transition flex items-center gap-1.5"></button>
+                    <button type="button" onclick="openAlertModal()" class="admin-only hidden px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-navy-800 border border-indigo-200 text-xs font-semibold transition flex items-center gap-1.5">
+                        <i class="ic ic-pen-to-square text-indigo-600"></i>
+                        <span>ตั้งค่าเกณฑ์แจ้งเตือน</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Quarterly Disbursement (Donut x 4) -->
+        <section id="quarterPanel" aria-label="ผลการเบิกจ่ายรายไตรมาส" class="panel print-shadow-none">
+            <div class="flex flex-wrap items-center justify-between gap-2.5 mb-4">
+                <div class="flex items-center gap-2.5">
+                    <span class="kpi-icon kpi-purple" style="width:2rem;height:2rem;border-radius:10px;font-size:.85rem"><i class="ic ic-chart-pie"></i></span>
+                    <h3 class="text-base font-bold text-navy-900">ผลการเบิกจ่ายรายไตรมาส ปีงบประมาณ พ.ศ. <span id="qYearLabel">-</span></h3>
+                </div>
+                <button type="button" onclick="openQuarterModal()" class="admin-only hidden no-print px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-navy-800 border border-indigo-200 text-xs font-semibold transition flex items-center gap-1.5">
+                    <i class="ic ic-pen-to-square text-indigo-600"></i>
+                    <span>บันทึกยอดรายไตรมาส</span>
+                </button>
+            </div>
+            <div id="qSummary" class="cat-stats kpi-purple mb-4"></div>
+            <div id="qGrid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"></div>
+            <p id="qNote" class="text-[11px] text-slate-500 mt-3 leading-relaxed"></p>
+        </section>
+
         <!-- Budget Source Comparison Section -->
         <section aria-label="เปรียบเทียบตามแหล่งงบประมาณ" class="panel print-shadow-none">
             <div class="flex items-center gap-2.5 mb-4">
@@ -618,7 +672,7 @@
                             <th rowspan="2" class="py-3.5 px-4 min-w-[260px] bg-slate-50">ชื่อโครงการ / ผู้รับผิดชอบ</th>
                             <th rowspan="2" class="py-3.5 px-3 text-right w-28 bg-slate-50">งบที่ได้รับ<br>จัดสรร (บาท)</th>
                             <th rowspan="2" class="py-3.5 px-3 text-right w-28 bg-slate-50">โอนแล้ว</th>
-                            <th rowspan="2" class="py-3.5 px-3 text-center w-36 bg-slate-50">สถานะการปฏิบัติงาน</th>
+                            <th rowspan="2" class="py-3.5 px-3 text-center w-44 bg-slate-50">สถานะการปฏิบัติงาน</th>
                             <th colspan="3" class="py-2 px-3 text-center border-b border-slate-200 bg-slate-50">ผลการเบิกจ่ายงบประมาณ (บาท)</th>
                             <th colspan="2" class="py-2 px-2 text-center border-b border-slate-200 bg-slate-50">การรายงานผล</th>
                             <th rowspan="2" class="admin-col hidden py-3.5 px-2 text-center w-24 no-print bg-slate-50">จัดการ</th>
@@ -772,6 +826,13 @@
                 </div>
 
                 <div>
+                    <label class="flex items-center gap-2 text-sm font-semibold text-slate-700 cursor-pointer">
+                        <input type="checkbox" id="formSubmitProject" class="w-4 h-4 text-navy-800 rounded focus:ring-navy-800">
+                        <span>ส่งโครงการแล้ว</span>
+                    </label>
+                </div>
+
+                <div>
                     <label class="block text-xs font-bold text-slate-700 mb-2">การรายงานผล (แบบ สงป.)</label>
                     <div class="flex items-center gap-6">
                         <label class="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
@@ -813,7 +874,7 @@
             <div class="p-6 space-y-4">
                 <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-3.5 text-xs text-slate-700 space-y-2">
                     <p class="font-bold text-navy-900"><i class="ic ic-circle-info text-indigo-600 mr-1"></i>คำแนะนำการเตรียมไฟล์ Excel:</p>
-                    <p>คอลัมน์ในไฟล์ควรประกอบด้วย: <span class="font-semibold">หมวดงบประมาณ, ชื่อโครงการ, ผู้รับผิดชอบ, งบที่ได้รับจัดสรร, โอนแล้ว, สถานะการปฏิบัติงาน, เบิกจ่าย, สงป.301, สงป.302</span></p>
+                    <p>คอลัมน์ในไฟล์ควรประกอบด้วย: <span class="font-semibold">หมวดงบประมาณ, ชื่อโครงการ, ผู้รับผิดชอบ, งบที่ได้รับจัดสรร, โอนแล้ว, สถานะการปฏิบัติงาน, เบิกจ่าย, ส่งโครงการ, สงป.301, สงป.302</span></p>
                     <button type="button" onclick="downloadExcelTemplate()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-indigo-300 text-navy-800 font-semibold hover:bg-indigo-100 transition shadow-sm">
                         <i class="ic ic-download text-emerald-600"></i> ดาวน์โหลดไฟล์ตัวอย่าง (Excel Template)
                     </button>
@@ -909,6 +970,89 @@
         </div>
     </div>
 
+    <!-- Modal 7: Alert Threshold -->
+    <div id="alertModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden">
+            <div class="bg-gradient-to-r from-navy-950 via-navy-900 to-navy-800 text-white px-6 py-4 flex items-center justify-between border-b-2 border-gold-500">
+                <h3 class="text-lg font-bold flex items-center gap-2">
+                    <i class="ic ic-triangle-exclamation text-gold-400"></i>
+                    <span>ตั้งค่าเกณฑ์แจ้งเตือนการเบิกจ่าย</span>
+                </h3>
+                <button onclick="closeAlertModal()" class="text-slate-300 hover:text-white transition">
+                    <i class="ic ic-xmark text-xl"></i>
+                </button>
+            </div>
+            <form onsubmit="saveAlertThreshold(event)" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">เบิกจ่ายต่ำกว่าร้อยละ (ปีงบประมาณ พ.ศ. <span id="alertModalYear">-</span>) <span class="text-rose-600">*</span></label>
+                    <input type="number" id="alertThresholdInput" min="0" max="100" step="0.01" required placeholder="เช่น 50" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-navy-800">
+                    <p class="text-[11px] text-slate-500 mt-1.5 leading-relaxed">โครงการที่ยังไม่เสร็จสิ้นและมียอดเบิกจ่ายต่ำกว่าเกณฑ์นี้ (เทียบกับงบที่ได้รับโอน) จะถูกแจ้งเตือนและไฮไลต์ในตาราง ตั้งค่าเป็น 0 เพื่อปิดการแจ้งเตือน</p>
+                </div>
+                <div class="pt-3 border-t border-slate-200 flex justify-end gap-2">
+                    <button type="button" onclick="closeAlertModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50">ยกเลิก</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-gradient-to-r from-navy-800 to-navy-700 hover:from-navy-900 hover:to-navy-800 text-white text-sm font-semibold">บันทึกเกณฑ์</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal 8: Quarterly Disbursement -->
+    <div id="quarterModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-lg overflow-hidden">
+            <div class="bg-gradient-to-r from-navy-950 via-navy-900 to-navy-800 text-white px-6 py-4 flex items-center justify-between border-b-2 border-gold-500">
+                <h3 class="text-lg font-bold flex items-center gap-2">
+                    <i class="ic ic-chart-pie text-gold-400"></i>
+                    <span>บันทึกยอดเบิกจ่ายรายไตรมาส พ.ศ. <span id="quarterModalYear">-</span></span>
+                </h3>
+                <button onclick="closeQuarterModal()" class="text-slate-300 hover:text-white transition">
+                    <i class="ic ic-xmark text-xl"></i>
+                </button>
+            </div>
+            <form onsubmit="saveQuarterData(event)" class="p-6 space-y-4 max-h-[85vh] overflow-y-auto">
+                <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-3 text-xs text-slate-700 leading-relaxed">
+                    <i class="ic ic-circle-info text-indigo-600 mr-1"></i>กรอก <span class="font-semibold">ยอดเบิกจ่ายสะสม ณ สิ้นไตรมาส</span> (นับตั้งแต่ต้นปีงบประมาณ) ของไตรมาสที่ผ่านมาแล้ว ส่วนไตรมาสปัจจุบันระบบใช้ยอดสะสมจากตารางโครงการโดยอัตโนมัติ และกรอก <span class="font-semibold">งบ</span> ของแต่ละไตรมาสได้ตามจริง (ถ้าเว้นว่างจะใช้งบที่ได้รับโอนรวมปัจจุบัน)
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">ไตรมาสปัจจุบัน (ใช้ยอดจากตารางโครงการ)</label>
+                    <select id="liveQuarterSelect" onchange="syncQuarterInputs()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-navy-800 bg-white">
+                        <option value="1">ไตรมาส 1 (ต.ค. – ธ.ค.)</option>
+                        <option value="2">ไตรมาส 2 (ม.ค. – มี.ค.)</option>
+                        <option value="3">ไตรมาส 3 (เม.ย. – มิ.ย.)</option>
+                        <option value="4">ไตรมาส 4 (ก.ค. – ก.ย.)</option>
+                    </select>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="border border-slate-200 rounded-xl p-3 space-y-2">
+                        <label id="qLabel1" class="block text-xs font-bold text-navy-900">ไตรมาส 1</label>
+                        <div><span class="text-[11px] text-slate-500">เบิกจ่ายสะสม (บาท)</span><input type="number" id="qInput1" step="0.01" min="0" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-navy-800 disabled:bg-slate-100 disabled:text-slate-400"></div>
+                        <div><span class="text-[11px] text-slate-500">จากงบ (บาท)</span><input type="number" id="qBudget1" step="0.01" min="0" placeholder="ว่าง = ใช้งบที่ได้รับโอนรวมปัจจุบัน" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-navy-800"></div>
+                    </div>
+                    <div class="border border-slate-200 rounded-xl p-3 space-y-2">
+                        <label id="qLabel2" class="block text-xs font-bold text-navy-900">ไตรมาส 2</label>
+                        <div><span class="text-[11px] text-slate-500">เบิกจ่ายสะสม (บาท)</span><input type="number" id="qInput2" step="0.01" min="0" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-navy-800 disabled:bg-slate-100 disabled:text-slate-400"></div>
+                        <div><span class="text-[11px] text-slate-500">จากงบ (บาท)</span><input type="number" id="qBudget2" step="0.01" min="0" placeholder="ว่าง = ใช้งบที่ได้รับโอนรวมปัจจุบัน" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-navy-800"></div>
+                    </div>
+                    <div class="border border-slate-200 rounded-xl p-3 space-y-2">
+                        <label id="qLabel3" class="block text-xs font-bold text-navy-900">ไตรมาส 3</label>
+                        <div><span class="text-[11px] text-slate-500">เบิกจ่ายสะสม (บาท)</span><input type="number" id="qInput3" step="0.01" min="0" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-navy-800 disabled:bg-slate-100 disabled:text-slate-400"></div>
+                        <div><span class="text-[11px] text-slate-500">จากงบ (บาท)</span><input type="number" id="qBudget3" step="0.01" min="0" placeholder="ว่าง = ใช้งบที่ได้รับโอนรวมปัจจุบัน" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-navy-800"></div>
+                    </div>
+                    <div class="border border-slate-200 rounded-xl p-3 space-y-2">
+                        <label id="qLabel4" class="block text-xs font-bold text-navy-900">ไตรมาส 4</label>
+                        <div><span class="text-[11px] text-slate-500">เบิกจ่ายสะสม (บาท)</span><input type="number" id="qInput4" step="0.01" min="0" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-navy-800 disabled:bg-slate-100 disabled:text-slate-400"></div>
+                        <div><span class="text-[11px] text-slate-500">จากงบ (บาท)</span><input type="number" id="qBudget4" step="0.01" min="0" placeholder="ว่าง = ใช้งบที่ได้รับโอนรวมปัจจุบัน" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-navy-800"></div>
+                    </div>
+                </div>
+                <div class="pt-3 border-t border-slate-200 flex justify-end gap-2">
+                    <button type="button" onclick="closeQuarterModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50">ยกเลิก</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-gradient-to-r from-navy-800 to-navy-700 hover:from-navy-900 hover:to-navy-800 text-white text-sm font-semibold flex items-center gap-2">
+                        <i class="ic ic-floppy-disk text-gold-400"></i><span>บันทึกยอดรายไตรมาส</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- Modal 6: Custom Confirmation Dialog (Delete / Reset) -->
     <div id="confirmModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
         <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-sm overflow-hidden p-6 text-center">
@@ -972,10 +1116,11 @@
                 thead { display: table-header-group; }
                 .text-right { text-align: right; } .text-center { text-align: center; }
                 .font-bold, .font-semibold { font-weight: 600; }
+                .row-alert td { background: #fff1f2; }
                 .hidden { display: none; }`;
             return `<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title}</title>
                 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600&family=Sarabun:wght@400;600&display=swap" rel="stylesheet">
-                <style>${css}</style></head><body><h1>${title}</h1><p class="sub">${sub}</p>${table.outerHTML}</body></html>`;
+                <style>${css}</style></head><body><h1>${title}</h1><p class="sub">${sub}</p>${buildQuarterPrintHtml()}${table.outerHTML}</body></html>`;
         }
 
         function printInPage() {
@@ -1401,6 +1546,320 @@
             el._raf = requestAnimationFrame(step);
         }
 
+
+        // ===================== เกณฑ์แจ้งเตือน & ผลเบิกจ่ายรายไตรมาส =====================
+        // ข้อมูลเก็บในออบเจ็กต์ของแต่ละปี (appData.years[ปี]) จึงซิงก์ขึ้น Google Sheet พร้อมข้อมูลเดิม
+        //   alertThreshold : เกณฑ์เบิกจ่ายขั้นต่ำ (ร้อยละ) ค่าเริ่มต้น 50, ตั้งเป็น 0 = ปิดแจ้งเตือน
+        //   liveQuarter    : ไตรมาสปัจจุบัน (1-4) ใช้ยอดสะสมจากตารางโครงการโดยอัตโนมัติ
+        //   quarterly      : [ยอดสะสมสิ้นไตรมาส 1..4] (null = ยังไม่บันทึก) สำหรับไตรมาสที่ผ่านมาแล้ว
+        const DEFAULT_ALERT_THRESHOLD = 50;
+        const QUARTER_THEMES = ["kpi-purple", "kpi-teal", "kpi-amber", "kpi-indigo"];
+        let alertOnly = false;
+
+        function escHtml(s) {
+            return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function guessLiveQuarter(subTitle) {
+            const m = /ประจำเดือน\s*([ก-๙]+)/.exec(subTitle || '');
+            const map = { "ตุลาคม":1, "พฤศจิกายน":1, "ธันวาคม":1, "มกราคม":2, "กุมภาพันธ์":2, "มีนาคม":2,
+                          "เมษายน":3, "พฤษภาคม":3, "มิถุนายน":3, "กรกฎาคม":4, "สิงหาคม":4, "กันยายน":4 };
+            return (m && map[m[1]]) || 4;
+        }
+
+        function getYearCfg(yearKey) {
+            const y = appData.years[yearKey] || {};
+            let thr = Number(y.alertThreshold);
+            if (y.alertThreshold === undefined || y.alertThreshold === null || y.alertThreshold === '' || isNaN(thr)) thr = DEFAULT_ALERT_THRESHOLD;
+            let lq = Number(y.liveQuarter);
+            if (!(lq >= 1 && lq <= 4)) lq = guessLiveQuarter(y.subTitle);
+            const qs = Array.isArray(y.quarterly) ? y.quarterly : [];
+            const quarterly = [0, 1, 2, 3].map(i => (qs[i] === null || qs[i] === undefined || qs[i] === '' || isNaN(Number(qs[i]))) ? null : Number(qs[i]));
+            const bs = Array.isArray(y.quarterlyBudget) ? y.quarterlyBudget : [];
+            const budgets = [0, 1, 2, 3].map(i => (bs[i] === null || bs[i] === undefined || bs[i] === '' || isNaN(Number(bs[i]))) ? null : Number(bs[i]));
+            return { threshold: thr, liveQuarter: lq, quarterly, budgets };
+        }
+
+        function isBelowThreshold(p, thr) {
+            if (!(thr > 0)) return false;
+            if (p.status === "เสร็จสิ้นแล้ว") return false;
+            const alloc = Number(p.allocated) || 0;
+            if (alloc <= 0) return false;
+            return ((Number(p.disbursed) || 0) / alloc) * 100 < thr;
+        }
+
+        // ไตรมาสปีงบประมาณไทย: ไตรมาส 1 = ต.ค.-ธ.ค. ของปี (พ.ศ.-1)
+        function quarterRangeLabel(i, yearBE) {
+            const y = Number(yearBE);
+            return [`ต.ค. – ธ.ค. ${y - 1}`, `ม.ค. – มี.ค. ${y}`, `เม.ย. – มิ.ย. ${y}`, `ก.ค. – ก.ย. ${y}`][i];
+        }
+
+        function computeQuarterData(yearKey) {
+            const y = appData.years[yearKey];
+            const cfg = getYearCfg(yearKey);
+            let budget = 0, allocatedBudget = 0, disbursed = 0;
+            y.projects.forEach(p => {
+                budget += Number(p.allocated) || 0;
+                allocatedBudget += Number(p.allocatedBudget) || 0;
+                disbursed += Number(p.disbursed) || 0;
+            });
+            const quarters = [];
+            for (let i = 0; i < 4; i++) {
+                const n = i + 1;
+                let state, cum = null;
+                if (n === cfg.liveQuarter) { state = 'live'; cum = disbursed; }
+                else if (n < cfg.liveQuarter) {
+                    if (cfg.quarterly[i] !== null) { state = 'saved'; cum = cfg.quarterly[i]; }
+                    else state = 'missing';
+                } else state = 'future';
+                const qBudget = cfg.budgets[i] !== null ? cfg.budgets[i] : budget;
+                quarters.push({ n, state, cum, budget: qBudget, pct: (cum !== null && qBudget > 0) ? (cum / qBudget) * 100 : null });
+            }
+            return { cfg, budget, allocatedBudget, disbursed, pct: budget > 0 ? (disbursed / budget) * 100 : 0, quarters };
+        }
+
+        function renderAlertPanel(projects) {
+            const panel = document.getElementById('alertPanel');
+            const body = document.getElementById('alertBody');
+            const btn = document.getElementById('alertFilterBtn');
+            if (!panel || !body) return;
+            if (!projects || projects.length === 0) { panel.classList.add('hidden'); alertOnly = false; return; }
+
+            const thr = getYearCfg(appData.currentYear).threshold;
+            const thrTxt = String(Number(thr.toFixed(2)));
+            let totalAlloc = 0, totalDisb = 0;
+            projects.forEach(p => { totalAlloc += Number(p.allocated) || 0; totalDisb += Number(p.disbursed) || 0; });
+            const overall = totalAlloc > 0 ? (totalDisb / totalAlloc) * 100 : 0;
+            const active = projects.filter(p => p.status !== "เสร็จสิ้นแล้ว" && (Number(p.allocated) || 0) > 0);
+            const below = active.filter(p => isBelowThreshold(p, thr))
+                .map(p => ({ p, pct: ((Number(p.disbursed) || 0) / (Number(p.allocated) || 1)) * 100 }))
+                .sort((a, b) => a.pct - b.pct);
+
+            panel.classList.remove('hidden', 'alert-warn', 'alert-ok', 'alert-off');
+            let icon, title, sub, chips = '';
+            if (!(thr > 0)) {
+                panel.classList.add('alert-off');
+                icon = 'ic-circle-info';
+                title = 'ปิดการแจ้งเตือนเกณฑ์เบิกจ่ายขั้นต่ำ';
+                sub = 'ผู้ดูแลระบบตั้งค่าเกณฑ์ได้ (เช่น เบิกจ่ายต่ำกว่าร้อยละ 50) เพื่อให้ระบบแจ้งเตือนโครงการที่เบิกจ่ายล่าช้า';
+            } else if (below.length > 0) {
+                panel.classList.add('alert-warn');
+                icon = 'ic-triangle-exclamation';
+                title = `แจ้งเตือน: ${below.length} โครงการเบิกจ่ายต่ำกว่าร้อยละ ${thrTxt}`;
+                sub = `จากโครงการที่ยังไม่เสร็จสิ้น ${active.length} โครงการ • ภาพรวมทั้งปีเบิกจ่ายร้อยละ ${overall.toFixed(2)} ของงบที่ได้รับโอน`;
+                chips = `<div class="mt-2.5 flex flex-wrap gap-1.5">` +
+                    below.slice(0, 5).map(x => `<span class="st-pill st-wait" title="${escHtml(x.p.name)}"><span class="truncate max-w-[14rem] sm:max-w-[24rem]">${escHtml(x.p.name)}</span><b class="tabular-nums">${x.pct.toFixed(2)}%</b></span>`).join('') +
+                    (below.length > 5 ? `<span class="text-xs text-slate-500 self-center">และอีก ${below.length - 5} โครงการ</span>` : '') +
+                    `</div>`;
+            } else {
+                panel.classList.add('alert-ok');
+                icon = 'ic-circle-check';
+                title = `ทุกโครงการที่ยังไม่เสร็จสิ้นเบิกจ่ายถึงร้อยละ ${thrTxt} แล้ว`;
+                sub = `เกณฑ์แจ้งเตือน: เบิกจ่ายต่ำกว่าร้อยละ ${thrTxt} • ภาพรวมทั้งปีเบิกจ่ายร้อยละ ${overall.toFixed(2)} ของงบที่ได้รับโอน`;
+            }
+
+            body.innerHTML = `<span class="kpi-icon"><i class="ic ${icon}"></i></span>
+                <div class="min-w-0">
+                    <h3 class="text-base font-bold" style="color:var(--ink)">${title}</h3>
+                    <p class="text-xs text-slate-600 mt-0.5">${sub}</p>
+                    ${chips}
+                </div>`;
+
+            if (btn) {
+                if (thr > 0 && below.length > 0) {
+                    btn.classList.remove('hidden');
+                    btn.innerHTML = alertOnly
+                        ? `<i class="ic ic-rotate-right text-[11px]"></i><span>แสดงทุกโครงการ</span>`
+                        : `<i class="ic ic-magnifying-glass text-[11px]"></i><span>ดูเฉพาะโครงการเหล่านี้ในตาราง</span>`;
+                } else {
+                    btn.classList.add('hidden');
+                    alertOnly = false;
+                }
+            }
+        }
+
+        function toggleAlertFilter() {
+            alertOnly = !alertOnly;
+            renderAlertPanel(appData.years[appData.currentYear].projects);
+            renderTable();
+            if (alertOnly) {
+                const el = document.querySelector('[aria-label="ค้นหาและตัวกรองข้อมูล"]');
+                if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 150, behavior: 'smooth' });
+            }
+        }
+
+        function renderQuarterPanel() {
+            const grid = document.getElementById('qGrid');
+            if (!grid) return;
+            const yearKey = appData.currentYear;
+            const qd = computeQuarterData(yearKey);
+            document.getElementById('qYearLabel').textContent = yearKey;
+
+            const allocLine = qd.allocatedBudget > 0
+                ? `<span class="text-xs text-slate-500">(งบที่ได้รับจัดสรร ${formatCurrencyStrict(qd.allocatedBudget)} บาท)</span>` : '';
+            document.getElementById('qSummary').innerHTML = `
+                <div class="flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
+                    <div class="text-sm text-slate-600 leading-relaxed">
+                        ปีงบประมาณ พ.ศ. <b>${yearKey}</b> เบิกจ่ายแล้ว
+                        <b class="text-lg tabular-nums" style="color:var(--ink)">${formatCurrencyStrict(qd.disbursed)} บาท</b>
+                        จากงบประมาณที่ได้รับโอน
+                        <b class="text-lg tabular-nums" style="color:var(--ink)">${formatCurrencyStrict(qd.budget)} บาท</b> ${allocLine}
+                    </div>
+                    <div class="min-w-[180px] flex-1 max-w-xs">
+                        <div class="flex items-center justify-between text-xs mb-1">
+                            <span class="text-slate-500">อัตราการเบิกจ่ายทั้งปี</span>
+                            <span class="font-bold" style="color:var(--c)">ร้อยละ ${qd.pct.toFixed(2)}</span>
+                        </div>
+                        <div class="w-full kpi-track rounded-full h-2"><div class="kpi-fill h-2 rounded-full" style="width:${Math.min(100, qd.pct)}%"></div></div>
+                    </div>
+                </div>`;
+
+            const R = 46, C = 2 * Math.PI * R;
+            const stateTag = {
+                live: '<span class="st-pill st-prog">ยอดปัจจุบัน</span>',
+                saved: '<span class="st-pill st-done">บันทึกแล้ว</span>',
+                missing: '<span class="st-pill st-idle">ยังไม่ได้บันทึกยอด</span>',
+                future: '<span class="st-pill st-idle">ยังไม่ถึงไตรมาส</span>'
+            };
+            const row = (label, val, strong) => `<div class="flex items-baseline justify-between gap-2">
+                <span class="text-slate-500">${label}</span>
+                <span class="tabular-nums ${strong ? 'font-bold text-navy-900' : 'font-semibold text-slate-800'}">${val}</span></div>`;
+
+            grid.innerHTML = qd.quarters.map((q, i) => {
+                const hasData = q.cum !== null;
+                const pctNum = (hasData && q.pct !== null) ? q.pct : 0;
+                const to = C * (1 - Math.min(1, Math.max(0, pctNum) / 100));
+                return `
+                <div class="cat-card ${QUARTER_THEMES[i]}">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <span class="cat-tag">ไตรมาส ${q.n}</span>
+                            <div class="text-[11px] text-slate-500">${quarterRangeLabel(i, yearKey)}</div>
+                        </div>
+                        ${stateTag[q.state]}
+                    </div>
+                    <div class="relative mx-auto my-3 w-36 h-36">
+                        <svg viewBox="0 0 120 120" class="w-full h-full -rotate-90" aria-hidden="true">
+                            <defs><linearGradient id="qg${q.n}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--c)"/><stop offset="1" style="stop-color:var(--c2)"/></linearGradient></defs>
+                            <circle cx="60" cy="60" r="${R}" fill="none" stroke="rgba(15,23,42,.07)" stroke-width="14"/>
+                            <circle class="donut-arc" cx="60" cy="60" r="${R}" fill="none" stroke="url(#qg${q.n})" stroke-width="14" stroke-linecap="round"
+                                stroke-dasharray="${C}" style="stroke-dashoffset:${C};${pctNum > 0 ? '' : 'opacity:0;'}" data-to="${to}"/>
+                        </svg>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center leading-tight">
+                            <span class="text-[10px] text-slate-500">${hasData ? 'ร้อยละ' : 'ไม่มีข้อมูล'}</span>
+                            <span class="text-xl font-bold tabular-nums" style="color:var(--ink)">${hasData && q.pct !== null ? q.pct.toFixed(2) : '-'}</span>
+                        </div>
+                    </div>
+                    <div class="cat-stats text-xs space-y-1.5">
+                        ${row('เบิกจ่ายสะสม', hasData ? `${formatCurrencyStrict(q.cum)} บาท` : '-', true)}
+                        ${row('จากงบ', `${formatCurrencyStrict(q.budget)} บาท`, false)}
+                    </div>
+                </div>`;
+            }).join('');
+
+            requestAnimationFrame(() => requestAnimationFrame(() => {
+                grid.querySelectorAll('.donut-arc').forEach(a => { a.style.strokeDashoffset = a.getAttribute('data-to'); });
+            }));
+
+            const missing = qd.quarters.filter(q => q.state === 'missing').map(q => q.n);
+            document.getElementById('qNote').textContent =
+                `ไตรมาส ${qd.cfg.liveQuarter} แสดงยอดเบิกจ่ายสะสมปัจจุบันจากตารางโครงการ ส่วนไตรมาสก่อนหน้าเป็นยอดสะสม ณ สิ้นไตรมาสที่ผู้ดูแลระบบบันทึกไว้ ร้อยละคำนวณจากงบของแต่ละไตรมาส` +
+                (missing.length ? ` • ไตรมาส ${missing.join(', ')} ยังไม่ได้บันทึกยอด` : '');
+        }
+
+        function buildQuarterPrintHtml() {
+            try {
+                const yearKey = appData.currentYear;
+                if (!appData.years[yearKey].projects.length) return '';
+                const qd = computeQuarterData(yearKey);
+                const cell = v => v === null ? '-' : formatCurrencyStrict(v);
+                const head = qd.quarters.map(q => `<th>ไตรมาส ${q.n}<br>${quarterRangeLabel(q.n - 1, yearKey)}</th>`).join('');
+                const r1 = qd.quarters.map(q => `<td class="text-right">${cell(q.cum)}</td>`).join('');
+                const r2 = qd.quarters.map(q => `<td class="text-right">${q.pct === null ? '-' : q.pct.toFixed(2) + '%'}</td>`).join('');
+                const r3 = qd.quarters.map(q => `<td class="text-right">${cell(q.budget)}</td>`).join('');
+                return `<p class="sub" style="margin-bottom:4px">ปีงบประมาณ พ.ศ. ${yearKey}: เบิกจ่ายแล้ว <b>${formatCurrencyStrict(qd.disbursed)} บาท</b> จากงบประมาณที่ได้รับโอน <b>${formatCurrencyStrict(qd.budget)} บาท</b> (ร้อยละ ${qd.pct.toFixed(2)})</p>
+                    <table style="width:auto;margin-bottom:8px"><thead><tr><th>รายการ (บาท)</th>${head}</tr></thead><tbody>
+                    <tr><td>เบิกจ่ายสะสม</td>${r1}</tr><tr><td>จากงบ</td>${r3}</tr><tr><td>ร้อยละ</td>${r2}</tr></tbody></table>`;
+            } catch (e) { return ''; }
+        }
+
+        // ---- Modal: เกณฑ์แจ้งเตือน ----
+        function openAlertModal() {
+            if (!isAdminUnlocked) return;
+            document.getElementById('alertModalYear').textContent = appData.currentYear;
+            document.getElementById('alertThresholdInput').value = getYearCfg(appData.currentYear).threshold;
+            document.getElementById('alertModal').classList.remove('hidden');
+        }
+        function closeAlertModal() { document.getElementById('alertModal').classList.add('hidden'); }
+        function saveAlertThreshold(e) {
+            e.preventDefault();
+            if (!isAdminUnlocked) return;
+            const v = parseFloat(document.getElementById('alertThresholdInput').value);
+            if (isNaN(v) || v < 0 || v > 100) { showToast('กรุณากรอกร้อยละระหว่าง 0 ถึง 100', true); return; }
+            appData.years[appData.currentYear].alertThreshold = v;
+            saveDatabase(true, v > 0 ? `ตั้งเกณฑ์แจ้งเตือน: เบิกจ่ายต่ำกว่าร้อยละ ${v} เรียบร้อยแล้ว` : 'ปิดการแจ้งเตือนเรียบร้อยแล้ว');
+            closeAlertModal();
+            alertOnly = false;
+            updateDashboard();
+        }
+
+        // ---- Modal: ยอดรายไตรมาส ----
+        function openQuarterModal() {
+            if (!isAdminUnlocked) return;
+            const yearKey = appData.currentYear;
+            const cfg = getYearCfg(yearKey);
+            document.getElementById('quarterModalYear').textContent = yearKey;
+            document.getElementById('liveQuarterSelect').value = String(cfg.liveQuarter);
+            for (let i = 1; i <= 4; i++) {
+                document.getElementById('qLabel' + i).textContent = `ไตรมาส ${i} (${quarterRangeLabel(i - 1, yearKey)})`;
+                const v = cfg.quarterly[i - 1];
+                document.getElementById('qInput' + i).value = v === null ? '' : v;
+                const b = cfg.budgets[i - 1];
+                document.getElementById('qBudget' + i).value = b === null ? '' : b;
+            }
+            syncQuarterInputs();
+            document.getElementById('quarterModal').classList.remove('hidden');
+        }
+        function closeQuarterModal() { document.getElementById('quarterModal').classList.add('hidden'); }
+        function syncQuarterInputs() {
+            const live = Number(document.getElementById('liveQuarterSelect').value);
+            for (let i = 1; i <= 4; i++) {
+                const inp = document.getElementById('qInput' + i);
+                inp.disabled = i >= live;
+                inp.placeholder = i === live ? 'ใช้ยอดปัจจุบันจากตารางโครงการ' : (i > live ? 'ยังไม่ถึงไตรมาส' : 'ยอดสะสม ณ สิ้นไตรมาส (บาท)');
+            }
+        }
+        function saveQuarterData(e) {
+            e.preventDefault();
+            if (!isAdminUnlocked) return;
+            const live = Number(document.getElementById('liveQuarterSelect').value);
+            const arr = [null, null, null, null];
+            let prev = 0;
+            for (let i = 1; i < live; i++) {
+                const raw = document.getElementById('qInput' + i).value.trim();
+                if (raw === '') continue;
+                const v = parseFloat(raw);
+                if (isNaN(v) || v < 0) { showToast(`ยอดไตรมาส ${i} ไม่ถูกต้อง`, true); return; }
+                if (v < prev) { showToast(`ยอดสะสมไตรมาส ${i} ต้องไม่น้อยกว่าไตรมาสก่อนหน้า`, true); return; }
+                arr[i - 1] = v; prev = v;
+            }
+            const bud = [null, null, null, null];
+            for (let i = 1; i <= 4; i++) {
+                const raw = document.getElementById('qBudget' + i).value.trim();
+                if (raw === '') continue;
+                const v = parseFloat(raw);
+                if (isNaN(v) || v < 0) { showToast(`งบไตรมาส ${i} ไม่ถูกต้อง`, true); return; }
+                bud[i - 1] = v;
+            }
+            const y = appData.years[appData.currentYear];
+            y.liveQuarter = live;
+            y.quarterly = arr;
+            y.quarterlyBudget = bud;
+            saveDatabase(true, 'บันทึกยอดเบิกจ่ายรายไตรมาสเรียบร้อยแล้ว');
+            closeQuarterModal();
+            updateDashboard();
+        }
+
         function updateDashboard() {
             const yearKey = appData.currentYear;
             const yearData = appData.years[yearKey];
@@ -1412,6 +1871,8 @@
 
             renderYearDropdown();
             updateSummaryCards(yearData.projects);
+            renderAlertPanel(yearData.projects);
+            renderQuarterPanel();
             applyAdminPermissionsUI();
             renderTable();
         }
@@ -1419,6 +1880,7 @@
         function renderTable() {
             const yearKey = appData.currentYear;
             const allProjects = appData.years[yearKey].projects;
+            const cfgAlert = getYearCfg(yearKey);
 
             const searchQuery = document.getElementById('searchInput').value.trim().toLowerCase();
             const categoryVal = document.getElementById('categoryFilter').value;
@@ -1438,7 +1900,8 @@
                     matchReport = !item.report301 || !item.report302;
                 }
 
-                return matchSearch && matchCategory && matchStatus && matchReport;
+                const matchAlert = !alertOnly || isBelowThreshold(item, cfgAlert.threshold);
+                return matchSearch && matchCategory && matchStatus && matchReport && matchAlert;
             });
 
             const tbody = document.getElementById('projectTableBody');
@@ -1466,12 +1929,12 @@
                 return;
             } else {
                 emptyState.classList.add('hidden');
-                resultText.innerHTML = `แสดงข้อมูล <span class="font-bold text-navy-900">${filtered.length}</span> โครงการ (จากทั้งหมด ${allProjects.length} โครงการ)`;
+                resultText.innerHTML = `แสดงข้อมูล <span class="font-bold text-navy-900">${filtered.length}</span> โครงการ (จากทั้งหมด ${allProjects.length} โครงการ)${alertOnly ? ' <span class="st-pill st-wait">เฉพาะต่ำกว่าเกณฑ์</span>' : ''}`;
             }
 
             const categories = ["งบสำนักงาน", "งบ สป. หรือหน่วยงานอื่น"];
             let grandBudget = 0, grandAllocated = 0, grandDisbursed = 0, grandRemaining = 0;
-            let grandCompleted = 0, grandInProgress = 0, grandNotStarted = 0;
+            let grandCompleted = 0, grandInProgress = 0, grandNotStarted = 0, grandSubmitted = 0;
 
             const colSpanHeader = isAdminUnlocked ? 11 : 10;
 
@@ -1479,7 +1942,7 @@
                 const catItems = filtered.filter(p => p.category === cat);
                 if (catItems.length === 0) return;
 
-                let catBudget = 0, catAllocated = 0, catDisbursed = 0, catRemaining = 0;
+                let catBudget = 0, catAllocated = 0, catDisbursed = 0, catRemaining = 0, catSubmitted = 0;
 
                 const catTitle = catIdx === 0 
                     ? "หมวดที่ 1 : งบสำนักงาน" 
@@ -1517,8 +1980,15 @@
                     else if (item.status === "กำลังดำเนินการ") grandInProgress++;
                     else grandNotStarted++;
 
-                    const progressColor = getProgressColor(pct);
-                    const percentTextColor = getPercentTextColor(pct);
+                    const alerted = isBelowThreshold(item, cfgAlert.threshold);
+                    const progressColor = alerted ? "bg-rose-500" : getProgressColor(pct);
+                    const percentTextColor = alerted ? "text-rose-700" : getPercentTextColor(pct);
+
+                    if (item.submitProject) { catSubmitted++; grandSubmitted++; }
+
+                    const submitBadge = item.submitProject
+                        ? `<span class="st-pill st-done" style="font-size:.7rem">ส่งโครงการแล้ว</span>`
+                        : `<span class="st-pill st-wait" style="font-size:.7rem">ยังไม่ส่งโครงการ</span>`;
 
                     const icon301 = item.report301 
                         ? `<span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-emerald-100 text-emerald-700" title="ส่งแล้ว"><i class="ic ic-check text-xs"></i></span>`
@@ -1542,7 +2012,7 @@
                     ` : '';
 
                     tbody.innerHTML += `
-                        <tr class="row-hover">
+                        <tr class="row-hover${alerted ? ' row-alert' : ''}">
                             <td class="py-3.5 px-2.5 text-center font-medium text-slate-400 tabular-nums">${idx + 1}</td>
                             <td class="py-3.5 px-4">
                                 <div class="font-semibold text-slate-800 leading-snug">${item.name}</div>
@@ -1558,7 +2028,10 @@
                                 ${formatCurrencyStrict(alloc)}
                             </td>
                             <td class="py-3.5 px-3 text-center whitespace-nowrap">
-                                ${getStatusBadge(item.status)}
+                                <div class="flex flex-col items-center gap-1.5">
+                                    ${getStatusBadge(item.status)}
+                                    ${submitBadge}
+                                </div>
                             </td>
                             <td class="py-3.5 px-3 text-right tabular-nums font-semibold text-slate-900 whitespace-nowrap">
                                 ${formatCurrency(disb)}
@@ -1572,6 +2045,7 @@
                                     <div class="w-24 bg-slate-100 rounded-full h-1.5 overflow-hidden">
                                         <div class="${progressColor} h-1.5 rounded-full" style="width: ${Math.min(100, pct)}%"></div>
                                     </div>
+                                    ${alerted ? '<span class="st-pill st-wait mt-1" style="font-size:.65rem;padding:.05rem .45rem">ต่ำกว่าเกณฑ์</span>' : ''}
                                 </div>
                             </td>
                             <td class="py-3.5 px-2 text-center">
@@ -1597,8 +2071,8 @@
                         <td class="py-2.5 px-3 text-right text-navy-900">
                             ${formatCurrencyStrict(catAllocated)}
                         </td>
-                        <td class="py-2.5 px-3 text-center text-xs text-slate-500 font-normal">
-                            -
+                        <td class="py-2.5 px-3 text-center text-xs text-slate-600 font-normal">
+                            ส่งโครงการ ${catSubmitted}/${catItems.length}
                         </td>
                         <td class="py-2.5 px-3 text-right text-slate-800">
                             ${formatCurrencyStrict(catDisbursed)}
@@ -1630,7 +2104,7 @@
                         ${formatCurrencyStrict(grandAllocated)}
                     </td>
                     <td class="py-3.5 px-3 text-center text-xs font-normal text-slate-200">
-                        เสร็จสิ้น ${grandCompleted} | ดำเนินการ ${grandInProgress} | ยังไม่เริ่ม ${grandNotStarted}
+                        เสร็จสิ้น ${grandCompleted} | ดำเนินการ ${grandInProgress} | ยังไม่เริ่ม ${grandNotStarted}<br>ส่งโครงการ ${grandSubmitted}/${filtered.length}
                     </td>
                     <td class="py-3.5 px-3 text-right text-white">
                         ${formatCurrencyStrict(grandDisbursed)}
@@ -1668,6 +2142,7 @@
                 document.getElementById('formAllocated').value = project.allocated;
                 document.getElementById('formDisbursed').value = project.disbursed;
                 document.getElementById('formStatus').value = project.status;
+                document.getElementById('formSubmitProject').checked = !!project.submitProject;
                 document.getElementById('formReport301').checked = !!project.report301;
                 document.getElementById('formReport302').checked = !!project.report302;
             } else {
@@ -1676,6 +2151,7 @@
                 document.getElementById('formAllocatedBudget').value = "0";
                 document.getElementById('formAllocated').value = "";
                 document.getElementById('formDisbursed').value = "0";
+                document.getElementById('formSubmitProject').checked = false;
             }
 
             calculateModalPreview();
@@ -1707,6 +2183,7 @@
             const allocated = parseFloat(document.getElementById('formAllocated').value) || 0;
             const disbursed = parseFloat(document.getElementById('formDisbursed').value) || 0;
             const status = document.getElementById('formStatus').value;
+            const submitProject = document.getElementById('formSubmitProject').checked;
             const report301 = document.getElementById('formReport301').checked;
             const report302 = document.getElementById('formReport302').checked;
 
@@ -1715,12 +2192,12 @@
             if (uid) {
                 const idx = projects.findIndex(p => p.uid === uid);
                 if (idx !== -1) {
-                    projects[idx] = { uid, category, name, owner, allocatedBudget, allocated, status, disbursed, report301, report302 };
+                    projects[idx] = { uid, category, name, owner, allocatedBudget, allocated, status, disbursed, submitProject, report301, report302 };
                 }
                 saveDatabase(true, "อัปเดตข้อมูลโครงการเรียบร้อยแล้ว");
             } else {
                 const newUid = `${appData.currentYear}-${Date.now()}`;
-                projects.push({ uid: newUid, category, name, owner, allocatedBudget, allocated, status, disbursed, report301, report302 });
+                projects.push({ uid: newUid, category, name, owner, allocatedBudget, allocated, status, disbursed, submitProject, report301, report302 });
                 saveDatabase(true, "เพิ่มโครงการใหม่เรียบร้อยแล้ว");
             }
 
@@ -1753,6 +2230,7 @@
                     "โอนแล้ว": 50000,
                     "สถานะการปฏิบัติงาน": "กำลังดำเนินการ",
                     "เบิกจ่าย": 25000,
+                    "ส่งโครงการ": "ส่งแล้ว",
                     "สงป.301": "ส่งแล้ว",
                     "สงป.302": "-"
                 },
@@ -1764,6 +2242,7 @@
                     "โอนแล้ว": 100000,
                     "สถานะการปฏิบัติงาน": "เสร็จสิ้นแล้ว",
                     "เบิกจ่าย": 100000,
+                    "ส่งโครงการ": "ส่งแล้ว",
                     "สงป.301": "ส่งแล้ว",
                     "สงป.302": "ส่งแล้ว"
                 }
@@ -1837,6 +2316,7 @@
                         if (rawStatus.includes("เสร็จ")) status = "เสร็จสิ้นแล้ว";
                         else if (rawStatus.includes("ยังไม่")) status = "ยังไม่ดำเนินการ";
 
+                        const submitProject = parseBoolReport(row["ส่งโครงการ"]);
                         const report301 = parseBoolReport(row["สงป.301"] || row["301"]);
                         const report302 = parseBoolReport(row["สงป.302"] || row["302"]);
 
@@ -1849,6 +2329,7 @@
                             allocated,
                             status,
                             disbursed,
+                            submitProject,
                             report301,
                             report302
                         });
@@ -1907,6 +2388,7 @@
                     "เบิกจ่าย": disb,
                     "คงเหลือ": rem,
                     "ใช้ไปร้อยละ": pct,
+                    "ส่งโครงการ": p.submitProject ? "ส่งแล้ว" : "-",
                     "สงป.301": p.report301 ? "ส่งแล้ว" : "-",
                     "สงป.302": p.report302 ? "ส่งแล้ว" : "-"
                 };
@@ -1916,6 +2398,21 @@
             const ws = XLSX.utils.json_to_sheet(exportRows);
             ws['!cols'] = [{wch:8}, {wch:24}, {wch:45}, {wch:26}, {wch:18}, {wch:16}, {wch:18}, {wch:15}, {wch:15}, {wch:14}, {wch:10}, {wch:10}];
             XLSX.utils.book_append_sheet(wb, ws, `ปีงบประมาณ_${yearKey}`);
+            try {
+                const qd = computeQuarterData(yearKey);
+                const note = { live: "ยอดปัจจุบัน", saved: "บันทึกโดยผู้ดูแล", missing: "ยังไม่ได้บันทึก", future: "ยังไม่ถึงไตรมาส" };
+                const qRows = qd.quarters.map(q => ({
+                    "ไตรมาส": `ไตรมาส ${q.n}`,
+                    "ช่วงเดือน": quarterRangeLabel(q.n - 1, yearKey),
+                    "เบิกจ่ายสะสม": q.cum === null ? "" : q.cum,
+                    "จากงบ": q.budget,
+                    "ร้อยละ": q.pct === null ? "" : Number(q.pct.toFixed(2)),
+                    "หมายเหตุ": note[q.state]
+                }));
+                const wsQ = XLSX.utils.json_to_sheet(qRows);
+                wsQ['!cols'] = [{wch:12}, {wch:20}, {wch:18}, {wch:18}, {wch:10}, {wch:18}];
+                XLSX.utils.book_append_sheet(wb, wsQ, `รายไตรมาส_${yearKey}`);
+            } catch (err) { console.error(err); }
             XLSX.writeFile(wb, `รายงานโครงการ_ศธจ_ฉะเชิงเทรา_ปี_${yearKey}.xlsx`);
             showToast(`ส่งออกไฟล์ Excel ปี ${yearKey} เรียบร้อยแล้ว`);
         }
@@ -1977,6 +2474,8 @@
             document.getElementById('categoryFilter').value = 'all';
             document.getElementById('statusFilter').value = 'all';
             document.getElementById('reportFilter').value = 'all';
+            alertOnly = false;
+            if (appData.years[appData.currentYear]) renderAlertPanel(appData.years[appData.currentYear].projects);
             renderTable();
         }
 
