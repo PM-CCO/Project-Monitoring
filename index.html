@@ -1096,7 +1096,7 @@
     <!-- JavaScript Data & Application Logic -->
     <script>
         const STORAGE_KEY = "chachoengsao_edu_projects_v3";
-        const ADMIN_PASSCODE = "212224";
+        // รหัสผู้ดูแลไม่ได้เก็บในหน้านี้ ระบบตรวจที่ Apps Script
         // ===== ฐานข้อมูลกลาง (Google Sheet + Apps Script) =====
         // วาง Web app URL ที่ได้จากการ Deploy Apps Script (ขึ้นต้นด้วย https://script.google.com/macros/s/.../exec)
         // หากเว้นว่าง ระบบจะทำงานแบบเดิม (เก็บเฉพาะในเบราว์เซอร์เครื่องนั้น)
@@ -1302,10 +1302,13 @@
             document.getElementById('passwordModal').classList.add('hidden');
         }
 
-        function submitAdminPassword(e) {
+        async function submitAdminPassword(e) {
             e.preventDefault();
             const inputVal = document.getElementById('adminPasswordInput').value.trim();
-            if (inputVal === ADMIN_PASSCODE) {
+            try {
+                const res = await fetch(SHEET_API_URL + '?action=verify&key=' + encodeURIComponent(inputVal) + '&t=' + Date.now());
+                const r = await res.json();
+                if (!r.ok || !r.admin) throw new Error('unauthorized');
                 isAdminUnlocked = true;
                 sessionStorage.setItem("edu_admin_unlocked", "true");
                 sessionStorage.setItem("edu_admin_key", inputVal);
@@ -1313,7 +1316,7 @@
                 applyAdminPermissionsUI();
                 renderTable();
                 showToast("ปลดล็อกสิทธิ์ผู้ดูแลระบบสำเร็จ");
-            } else {
+            } catch (err) {
                 document.getElementById('passwordErrorMsg').classList.remove('hidden');
                 document.getElementById('adminPasswordInput').value = '';
                 document.getElementById('adminPasswordInput').focus();
