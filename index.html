@@ -219,6 +219,25 @@
             z-index: 20;
         }
 
+        /* ===== Mobile layout ===== */
+        @media (max-width: 767px) {
+            body { font-size: 14px; }
+            .table-container { -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+            .table-container thead th { font-size: 12px; }
+            .table-container td, .table-container th { line-height: 1.35; }
+            /* keep the project name visible while scrolling sideways */
+            .m-sticky, .m-sticky-head { position: sticky; left: 0; z-index: 10; }
+            .m-sticky { background: #ffffff; box-shadow: 6px 0 8px -6px rgba(30,10,40,.18); }
+            .m-sticky-head { background: #f8fafc !important; z-index: 30; box-shadow: 6px 0 8px -6px rgba(30,10,40,.18); }
+            .row-hover:hover .m-sticky { background: #faf5fc; }
+            .row-alert .m-sticky { background: #fff8f8; }
+            .row-alert:hover .m-sticky { background: #fff1f2; }
+            .row-hover:hover td:first-child { box-shadow: none; }
+            .kpi-card { padding: 1rem; }
+            .panel, .alert-card { padding: 1rem; }
+            .cat-card { padding: .85rem; }
+        }
+
         /* Print Styling */
         @media print {
             @page {
@@ -665,11 +684,11 @@
         <!-- Data Table Section -->
         <section aria-label="ตารางรายละเอียดโครงการ" class="data-panel print-shadow-none">
             <div class="table-container overflow-auto max-h-[75vh]">
-                <table class="w-full text-left border-collapse min-w-[1140px]">
+                <table class="w-full text-left border-collapse min-w-[860px] md:min-w-[1140px]">
                     <thead class="sticky top-0 z-20 border-b border-slate-200">
                         <tr class="bg-slate-50 text-slate-500 font-semibold text-xs">
                             <th rowspan="2" class="py-3.5 px-2.5 text-center w-12 bg-slate-50">ที่</th>
-                            <th rowspan="2" class="py-3.5 px-4 min-w-[260px] bg-slate-50">ชื่อโครงการ / ผู้รับผิดชอบ</th>
+                            <th rowspan="2" class="m-sticky-head py-3.5 px-3 md:px-4 min-w-[170px] md:min-w-[260px] bg-slate-50">ชื่อโครงการ / ผู้รับผิดชอบ</th>
                             <th rowspan="2" class="py-3.5 px-3 text-right w-28 bg-slate-50">งบที่ได้รับ<br>จัดสรร (บาท)</th>
                             <th rowspan="2" class="py-3.5 px-3 text-right w-28 bg-slate-50">โอนแล้ว</th>
                             <th rowspan="2" class="py-3.5 px-3 text-center w-44 bg-slate-50">สถานะการปฏิบัติงาน</th>
@@ -2014,7 +2033,7 @@
                     tbody.innerHTML += `
                         <tr class="row-hover${alerted ? ' row-alert' : ''}">
                             <td class="py-3.5 px-2.5 text-center font-medium text-slate-400 tabular-nums">${idx + 1}</td>
-                            <td class="py-3.5 px-4">
+                            <td class="m-sticky py-3.5 px-3 md:px-4 min-w-[170px] md:min-w-[260px]">
                                 <div class="font-semibold text-slate-800 leading-snug">${item.name}</div>
                                 <div class="text-xs text-slate-500 mt-1 flex items-center gap-1.5">
                                     <i class="ic ic-user text-slate-400"></i>
